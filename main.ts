@@ -58,7 +58,21 @@ function main(): void {
     fail(`cannot write entry.png to ${destPath}`);
   }
 
+  // Verify the written copy is byte-identical to the source before
+  // reporting success: a truncated or failed write must not print OK.
+  let copied: Buffer;
+  try {
+    copied = readFileSync(destPath);
+  } catch {
+    fail(`cannot re-read written entry.png at ${destPath}`);
+  }
   const digest = createHash("sha256").update(bytes).digest("hex");
+  if (
+    copied.length !== bytes.length ||
+    createHash("sha256").update(copied).digest("hex") !== digest
+  ) {
+    fail("output copy mismatch");
+  }
   process.stdout.write(
     `OK entry.png ${bytes.length} bytes 1024x1024 sha256 ${digest}\n`,
   );
